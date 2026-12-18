@@ -19,7 +19,7 @@ Servicio operativo para generar alertas automáticas a partir de `TransactionSco
 - 2026-11-13: tests de contrato (5) — constantes versionadas, `Envelope[AlertRaisedV1]`/`Envelope[AlertResolvedV1]` roundtrip + tolerancia + variante DISMISSED. Tests de integración (5) con testcontainers (auto-skip sin Docker). Test de arquitectura (1) — import-linter: 3 contratos verdes. Total: 60 passed, 5 skipped; ruff y mypy limpios.
 
 ## Pendiente (orden sugerido)
-- [ ] Autenticación real de analistas (`analyst_id` sale del token JWT) cuando exista `api-gateway`.
+- [x] Autenticación real de analistas (`analyst_id` sale del token JWT). Resuelto por `feature/api-gateway`: el gateway valida el JWT, extrae `analyst_id` del claim y lo INYECTA en el body del `PATCH /api/v1/alerts/{id}/assign` (lo que mande el cliente se descarta). El servicio alert-service sigue recibiendo `analyst_id` como UUID crudo — la fuente de verdad es ahora el claim del token, no el body del cliente.
 - [ ] Encender `OutboxRelay` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`ALERT_OUTBOX_RELAY_ENABLED=true`).
 - [ ] Encender `TransactionScoredConsumer` cuando Kafka esté arriba (`ALERT_CONSUMER_ENABLED=true`).
 - [ ] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`.
