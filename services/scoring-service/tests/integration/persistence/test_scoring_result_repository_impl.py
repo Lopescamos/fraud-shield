@@ -111,7 +111,7 @@ async def test_save_writes_outbox_row_with_scored_envelope(session) -> None:
     assert row.message_type == "TransactionScored"
     assert row.status == "PENDING"
     assert row.payload["payload"]["level"] == "MEDIUM"
-    assert row.payload["payload"]["decision"] == "REVIEW"
+    assert row.payload["payload"]["score"] == 55
 
 
 @pytest.mark.asyncio

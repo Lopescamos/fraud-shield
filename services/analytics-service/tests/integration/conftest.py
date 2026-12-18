@@ -55,6 +55,9 @@ async def async_engine(postgres_url: str):
 
 @pytest_asyncio.fixture
 async def session_factory(async_engine) -> async_sessionmaker[AsyncSession]:
+    async with async_engine.begin() as conn:
+        for table in reversed(Base.metadata.sorted_tables):
+            await conn.execute(table.delete())
     return async_sessionmaker(async_engine, expire_on_commit=False, class_=AsyncSession)
 
 
