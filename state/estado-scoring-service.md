@@ -21,12 +21,12 @@ Servicio operativo para calcular el puntaje de fraude de una transacción combin
 - 2026-11-13: tests de contrato (3) — `Envelope[TransactionScoredV1]` roundtrip y tolerancia a campos nuevos. Tests de integración (4) con testcontainers (auto-skip sin Docker). Test de arquitectura (1) — import-linter: 3 contratos verdes. Total: 69 passed, 4 skipped; ruff y mypy limpios.
 
 ## Pendiente (orden sugerido)
-- [ ] Entrenar modelos reales: ejecutar `scripts/train_xgboost.py` y `scripts/train_isolation_forest.py` cuando el agente `ml` los escriba; guardar las rutas en `SCORING_XGB_MODEL_PATH` y `SCORING_IFOREST_MODEL_PATH` y registrar la versión activa en `scoring.model_registry`.
+- [ ] Entrenar modelos reales con datos de producción y registrar la versión activa en `scoring.model_registry`. Los scripts ya existen (`feature/scoring-training-scripts`); falta el dataset real; mientras tanto el servicio arranca en modo degradado o se entrena con el dataset sintético (`scripts/generate_synthetic_dataset.py`).
 - [ ] Encender `OutboxRelay` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`SCORING_OUTBOX_RELAY_ENABLED=true`).
 - [ ] Encender `TransactionReceivedConsumer` cuando Kafka esté arriba (`SCORING_CONSUMER_ENABLED=true`) y dejar de depender del POST `/api/v1/scores` manual.
 - [ ] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`.
 - [ ] CI: añadir un job de `scoring-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
-- [ ] Scripts `scripts/train_*.py` + `scripts/evaluate_model.py` con PR-AUC y puerta de calidad (RNF-23 / ADR-007).
+- [x] Scripts `scripts/train_*.py` + `scripts/evaluate_model.py` con PR-AUC y puerta de calidad (RNF-23 / ADR-007). Resueltos por `feature/scoring-training-scripts`: `generate_synthetic_dataset.py` (seed 42), `train_xgboost.py` (TimeSeriesSplit + scale_pos_weight automático), `train_isolation_forest.py` (fit solo sobre negativos, mismo transform `0.5 - decision_function` que el adapter), `evaluate_model.py` (exit 1 si `pr_auc < 0.60` o `recall < 0.75`).
 
 ## Bloqueos / dudas
 - ninguno
