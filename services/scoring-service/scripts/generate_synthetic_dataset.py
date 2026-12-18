@@ -21,7 +21,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-
 FEATURE_COLUMNS = [
     "amount_log",
     "hour_of_day",
