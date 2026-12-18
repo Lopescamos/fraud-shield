@@ -24,7 +24,9 @@ jobs:
       - name: Install Poetry
         run: pipx install poetry==2.0.1
       - name: Install dependencies
-        run: poetry install --no-interaction
+        run: |
+          poetry env use python3.12
+          poetry install --no-interaction
       - name: Ruff
         run: poetry run ruff check .
       - name: Pytest
@@ -54,7 +56,9 @@ jobs:
       - name: Install Poetry
         run: pipx install poetry==2.0.1
       - name: Install dependencies
-        run: poetry install --no-interaction
+        run: |
+          poetry env use python3.12
+          poetry install --no-interaction
       - name: Ruff
         run: poetry run ruff check .
       - name: Mypy
