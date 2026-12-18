@@ -214,6 +214,28 @@ La carpeta `state/` en la raíz del monorepo guarda **un archivo por servicio** 
 2. Al terminar la tarea: el agente **edita** el archivo (mueve de "Pendiente" a "Último avance", agrega entrada con fecha, limpia "Bloqueos").
 3. Si es parte de un PR, el cambio en `state/` va en el **mismo PR** que el código (commit aparte: `docs(state): update <servicio> after US-XX`).
 
+### 7.4.bis Definición de hecho (CHECKLIST antes de `git push`)
+
+Esta regla es dura, no negociable: **una rama `feature/*` no se da por terminada hasta que pase esta checklist**. La cumplo yo antes de decir "listo" y antes de `git push`.
+
+1. **state/estado-<servicio>.md actualizado** para cada servicio que la rama tocó:
+   - Entrada nueva en "Último avance" con la fecha de hoy y qué cerró la rama.
+   - Si la rama resolvió una historia o un bullet de "Pendiente", lo tacho ahí (`- [x]`) con una línea que diga qué commit/rama lo cubre.
+   - Si la rama agregó un pendiente nuevo (p. ej. "hay que rotar la API key"), lo escribo abajo del todo.
+2. **state/pendientes.md actualizado** si la rama resolvió un bullet transversal (CI, Kafka, broker, decisión de contrato, etc.). Mismo patrón: `- [x]` + nota de qué rama lo cubre.
+3. **Si la rama creó un servicio nuevo**: hay `state/estado-<servicio>.md` y hay `README.md` del servicio.
+4. **Un commit dedicado `docs(state): …`** con esos cambios, en la misma rama. No en PR aparte. No "después".
+5. Verificación local: `poetry run ruff check .` + `poetry run mypy src` + `poetry run lint-imports` + `poetry run pytest -q` **en verde** antes del push. Si algo no corre (p. ej. mypy pesado), lo digo explícitamente en el reporte al usuario.
+
+**Si me salto cualquiera de los pasos 1-4, estoy entregando la rama a medias.** Es lo mismo que mergear sin tests: la rama "compila" pero el proyecto pierde la foto.
+
+Mi reporte final al usuario tras `git push` incluye, aparte de la URL de compare, una línea por servicio del tipo:
+
+> `state/estado-<servicio>.md`: tachado US-XX, agregada entrada del <fecha>.
+> `state/pendientes.md`: tachado "CI matrix"; sin cambios transversales nuevos.
+
+Si una de esas líneas dice "sin cambios", está bien — significa que esa rama no tocaba ese archivo. Lo que **no** vale es omitir la línea.
+
 ### 7.5 Pendientes del servicio vs pendientes transversales
 
 Cada `estado-<servicio>.md` lleva su **propia** sección "Pendiente": las tareas específicas de ese servicio.
