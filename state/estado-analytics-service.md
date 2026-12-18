@@ -4,6 +4,7 @@
 Servicio operativo como CQRS read-side para Power BI: proyecta los cuatro eventos del dominio en dos tablas desnormalizadas (`transactions_view`, `alerts_view`), expone una API REST de solo lectura protegida por API key y calcula métricas diarias/resumen con queries agregadas al vuelo. Consumer de Kafka apagado por configuración.
 
 ## Último avance
+- 2026-12-18: tests de integración corregidos (conexión por test con `NullPool`); ahora corren contra Postgres en el CI.
 - 2026-11-14: scaffold Poetry + Dockerfile + alembic.ini + `.env.example` + `.importlinter` + `CLAUDE.md` del servicio con el disclaimer de que esta es una excepción deliberada al DDD con agregados ricos usado en los otros tres servicios.
 - 2026-11-14: kernel reducido — `Result`/`ApplicationError`, `Ids`, `IdempotentExecutor`. Sin `AbstractDomainAggregateRoot` ni `@transactional` (los proyectores manejan sesión y transacción explícitamente para escribir el marker en la misma transacción que el UPSERT).
 - 2026-11-14: capa `domain` — vistas (`TransactionView`, `AlertView`), métricas (`DailyMetric`, `SummaryMetric`), VOs duplicados (`RiskScore`, `Decision`, `AlertStatus`, `Priority`), queries con validaciones (`ListTransactionsQuery`, `ListAlertsQuery`, `GetDailyMetricsQuery`, `GetSummaryMetricsQuery`) y los dos puertos `AnalyticsReadRepository` (solo queries) y `AnalyticsProjectionRepository` (cuatro UPSERTs idempotentes).

@@ -4,6 +4,7 @@
 Servicio operativo para registrar y consultar transacciones por API con idempotencia por header y publicación de `TransactionReceivedV1` vía Outbox (relay a Kafka apagado).
 
 ## Último avance
+- 2026-12-18: tests de integración corregidos (conexión por test con `NullPool`); ahora corren contra Postgres en el CI.
 - 2026-11-12: scaffold Poetry + Dockerfile + alembic.ini + `.env.example` + `.importlinter` + `CLAUDE.md` del servicio.
 - 2026-11-12: kernel completo (`Result`/`ApplicationError`, `@transactional`, `AbstractDomainAggregateRoot`, `EventDispatcher`, `Ids`, `IdempotentExecutor`).
 - 2026-11-12: capa `domain` — aggregate `Transaction` (`register`/`restore`), VOs `AccountId`/`Money`/`Channel`, command `RegisterTransactionCommand`, query `GetTransactionByIdQuery`, evento `TransactionRegisteredEvent`, puerto `TransactionRepository`.
