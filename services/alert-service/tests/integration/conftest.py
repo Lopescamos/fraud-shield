@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from alert.infrastructure.messaging.outbox import outbox_persistence_entity  # noqa: F401
 from alert.infrastructure.persistence.entities import (  # noqa: F401
@@ -44,7 +45,7 @@ def postgres_url() -> str:
 
 @pytest_asyncio.fixture(scope="session")
 async def async_engine(postgres_url: str):
-    engine = create_async_engine(postgres_url, future=True)
+    engine = create_async_engine(postgres_url, future=True, poolclass=NullPool)
     async with engine.begin() as conn:
         await conn.exec_driver_sql("CREATE SCHEMA IF NOT EXISTS alerts")
         await conn.run_sync(Base.metadata.create_all)
