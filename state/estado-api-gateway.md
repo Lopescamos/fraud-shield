@@ -4,6 +4,7 @@
 Puerta pública: autentica analistas con JWT (HS256), proxea hacia los 4 servicios internos vía httpx.AsyncClient, inyecta `analyst_id` en el assign de alertas y traduce JWT → API key interna hacia analytics.
 
 ## Último avance
+- 2026-12-23: Dockerfile reescrito (contexto = raíz del repo, Poetry 2.5.1 con `poetry.lock`) y gateway agregado a `infra/docker-compose.yml`: espera a que los 4 servicios estén healthy y les habla por la red docker; `GATEWAY_USERS` se define en `infra/.env` (rama `feature/infra-services`).
 - 2026-11-19: scaffold Poetry + Dockerfile + `.env.example` + `.importlinter` + `CLAUDE.md`.
 - 2026-11-19: kernel reducido (`Result`/`ApplicationError`), domain (`AuthenticatedUser`), `AuthService` con puertos `UserRepository`/`PasswordHasher`/`TokenIssuer`, adaptadores `BcryptPasswordHasher` + `PyJwtIssuer` + `EnvUserRepository`.
 - 2026-11-19: `ProxyClient` (httpx async, limpia hop-by-hop headers, traduce fallos a 502 Problem Details).
