@@ -1,5 +1,12 @@
 name: fraudshield
 
+# Healthcheck común de los servicios Python (la imagen slim no trae curl).
+x-service-healthcheck: &service-healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 20s
+
 services:
 
   # ────────────────────────────────────────────────────────────
@@ -103,6 +110,158 @@ services:
       echo "topics ready:"
       $$KT --bootstrap-server $$BOOTSTRAP --list
       '
+    networks:
+      - fraudshield-net
+
+  # ────────────────────────────────────────────────────────────
+  # Servicios de FraudShield.
+  # Build context = raíz del repo (shared-contracts es dependencia path).
+  # Los servicios con base aplican sus migraciones Alembic al arrancar,
+  # cada uno con su propio usuario y esquema.
+  # Los switches de relay/consumer quedan en false por defecto: todavía
+  # no están cableados en el lifespan (ver state/pendientes.md).
+  # ────────────────────────────────────────────────────────────
+  transaction-service:
+    build:
+      context: ..
+      dockerfile: services/transaction-service/Dockerfile
+    image: fraudshield/transaction-service:dev
+    container_name: fraudshield-transaction-service
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+      topics-init:
+        condition: service_completed_successfully
+    environment:
+      TRANSACTION_DATABASE_URL: postgresql+asyncpg://tx_user:${TX_USER_PASSWORD:-dev_tx}@database:5432/${POSTGRES_DB:-fraudshield}
+      TRANSACTION_KAFKA_BOOTSTRAP_SERVERS: broker:9092
+      TRANSACTION_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      TRANSACTION_OUTBOX_RELAY_ENABLED: ${TRANSACTION_OUTBOX_RELAY_ENABLED:-false}
+    ports:
+      - "${TRANSACTION_HOST_PORT:-8001}:8001"
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+    networks:
+      - fraudshield-net
+
+  scoring-service:
+    build:
+      context: ..
+      dockerfile: services/scoring-service/Dockerfile
+    image: fraudshield/scoring-service:dev
+    container_name: fraudshield-scoring-service
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+      topics-init:
+        condition: service_completed_successfully
+    environment:
+      SCORING_DATABASE_URL: postgresql+asyncpg://scoring_user:${SCORING_USER_PASSWORD:-dev_scoring}@database:5432/${POSTGRES_DB:-fraudshield}
+      SCORING_KAFKA_BOOTSTRAP_SERVERS: broker:9092
+      SCORING_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SCORING_OUTBOX_RELAY_ENABLED: ${SCORING_OUTBOX_RELAY_ENABLED:-false}
+      SCORING_CONSUMER_ENABLED: ${SCORING_CONSUMER_ENABLED:-false}
+      SCORING_RULES_PATH: src/scoring/infrastructure/ml/rules.yaml
+      # Sin modelos entrenados el servicio arranca degradado (solo reglas).
+      SCORING_XGB_MODEL_PATH: ""
+      SCORING_IFOREST_MODEL_PATH: ""
+    ports:
+      - "${SCORING_HOST_PORT:-8002}:8002"
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+    networks:
+      - fraudshield-net
+
+  alert-service:
+    build:
+      context: ..
+      dockerfile: services/alert-service/Dockerfile
+    image: fraudshield/alert-service:dev
+    container_name: fraudshield-alert-service
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+      topics-init:
+        condition: service_completed_successfully
+    environment:
+      ALERT_DATABASE_URL: postgresql+asyncpg://alerts_user:${ALERTS_USER_PASSWORD:-dev_alerts}@database:5432/${POSTGRES_DB:-fraudshield}
+      ALERT_KAFKA_BOOTSTRAP_SERVERS: broker:9092
+      ALERT_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ALERT_OUTBOX_RELAY_ENABLED: ${ALERT_OUTBOX_RELAY_ENABLED:-false}
+      ALERT_CONSUMER_ENABLED: ${ALERT_CONSUMER_ENABLED:-false}
+    ports:
+      - "${ALERT_HOST_PORT:-8003}:8003"
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+    networks:
+      - fraudshield-net
+
+  analytics-service:
+    build:
+      context: ..
+      dockerfile: services/analytics-service/Dockerfile
+    image: fraudshield/analytics-service:dev
+    container_name: fraudshield-analytics-service
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+      topics-init:
+        condition: service_completed_successfully
+    environment:
+      ANALYTICS_DATABASE_URL: postgresql+asyncpg://analytics_user:${ANALYTICS_USER_PASSWORD:-dev_analytics}@database:5432/${POSTGRES_DB:-fraudshield}
+      ANALYTICS_KAFKA_BOOTSTRAP_SERVERS: broker:9092
+      ANALYTICS_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ANALYTICS_CONSUMER_ENABLED: ${ANALYTICS_CONSUMER_ENABLED:-false}
+      ANALYTICS_API_KEYS: ${ANALYTICS_API_KEY:-dev-powerbi-key-change-me}
+    ports:
+      - "${ANALYTICS_HOST_PORT:-8004}:8004"
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')"]
+    networks:
+      - fraudshield-net
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: services/api-gateway/Dockerfile
+    image: fraudshield/api-gateway:dev
+    container_name: fraudshield-api-gateway
+    restart: unless-stopped
+    depends_on:
+      transaction-service:
+        condition: service_healthy
+      scoring-service:
+        condition: service_healthy
+      alert-service:
+        condition: service_healthy
+      analytics-service:
+        condition: service_healthy
+    environment:
+      GATEWAY_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      GATEWAY_JWT_SECRET: ${GATEWAY_JWT_SECRET:-change-me-dev-only-at-least-32-chars-long}
+      # CSV "usuario:hash_bcrypt:uuid_analista". El hash lleva '$': en
+      # infra/.env ponlo entre comillas simples para que compose no lo
+      # interpole (ver infra/.env.example).
+      GATEWAY_USERS: ${GATEWAY_USERS:-}
+      GATEWAY_POSTING_API_KEY: ${GATEWAY_POSTING_API_KEY:-dev-posting-key-change-me}
+      GATEWAY_ANALYTICS_API_KEY: ${ANALYTICS_API_KEY:-dev-powerbi-key-change-me}
+      GATEWAY_TRANSACTION_SERVICE_URL: http://transaction-service:8001
+      GATEWAY_SCORING_SERVICE_URL: http://scoring-service:8002
+      GATEWAY_ALERT_SERVICE_URL: http://alert-service:8003
+      GATEWAY_ANALYTICS_SERVICE_URL: http://analytics-service:8004
+    ports:
+      - "${GATEWAY_HOST_PORT:-8000}:8000"
+    healthcheck:
+      <<: *service-healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
     networks:
       - fraudshield-net
 
