@@ -71,7 +71,9 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1 || exit 1"]
       interval: 10s
-      timeout: 5s
+      # La CLI arranca una JVM: con la máquina cargada (p. ej. durante un
+      # build de las imágenes) pasa de 5 s y el broker se marca unhealthy.
+      timeout: 15s
       retries: 10
     networks:
       - fraudshield-net
