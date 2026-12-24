@@ -4,6 +4,7 @@
 Servicio operativo para calcular el puntaje de fraude de una transacción combinando reglas + XGBoost + Isolation Forest + SHAP, con degradación agraciada a solo reglas, persistencia en `scoring.*` y publicación de `TransactionScoredV1` vía Outbox (relay a Kafka y consumer apagados por configuración).
 
 ## Último avance
+- 2026-12-23: migración V1 corregida para no exigir permiso de base al crear el esquema; `alembic upgrade head` corre con el usuario del servicio sobre el Postgres de `infra/`.
 - 2026-12-18: tests de integración corregidos (conexión por test con `NullPool`); ahora corren contra Postgres en el CI.
 - 2026-11-13: scaffold Poetry + Dockerfile + alembic.ini + `.env.example` + `.importlinter` (incluye xgboost/sklearn/shap como prohibidos para domain/application) + `CLAUDE.md` del servicio.
 - 2026-11-13: kernel completo (duplicado del de transaction-service): `Result`/`ApplicationError`, `@transactional`, `AbstractDomainAggregateRoot`, `EventDispatcher`, `Ids`, `IdempotentExecutor`.

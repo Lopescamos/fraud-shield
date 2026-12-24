@@ -17,7 +17,12 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE SCHEMA IF NOT EXISTS analytics")
+    # init.sql already creates the schema and grants only USAGE, CREATE on it;
+    # CREATE SCHEMA needs a database-level privilege the service user lacks.
+    op.execute(
+        "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'analytics') "
+        "THEN CREATE SCHEMA analytics; END IF; END $$"
+    )
 
     op.create_table(
         "transactions_view",

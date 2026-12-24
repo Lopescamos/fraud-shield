@@ -4,6 +4,7 @@
 Servicio operativo para generar alertas automáticas a partir de `TransactionScoredV1`, gestionar su ciclo de vida (OPEN → IN_REVIEW → RESOLVED/DISMISSED) desde una API REST para analistas, con persistencia en `alerts.*` y publicación de `AlertRaisedV1` + `AlertResolvedV1` vía Outbox (relay a Kafka y consumer apagados por configuración).
 
 ## Último avance
+- 2026-12-23: migración V1 corregida para no exigir permiso de base al crear el esquema; `alembic upgrade head` corre con el usuario del servicio sobre el Postgres de `infra/`.
 - 2026-12-18: tests de integración corregidos (conexión por test con `NullPool`); ahora corren contra Postgres en el CI.
 - 2026-11-13: scaffold Poetry + Dockerfile + alembic.ini + `.env.example` + `.importlinter` + `CLAUDE.md` del servicio.
 - 2026-11-13: kernel completo (duplicado): `Result`/`ApplicationError`, `@transactional`, `AbstractDomainAggregateRoot`, `EventDispatcher`, `Ids`, `IdempotentExecutor`.
