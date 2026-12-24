@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+asyncpg://scoring_user:dev_scoring@localhost:5432/fraudshield"
     )
-    kafka_bootstrap_servers: str = "localhost:9092"
+    kafka_bootstrap_servers: str = "localhost:29092"
     log_level: str = "INFO"
     outbox_relay_enabled: bool = False
     outbox_relay_interval_ms: int = 500

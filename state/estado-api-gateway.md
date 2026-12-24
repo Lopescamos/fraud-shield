@@ -16,7 +16,7 @@ Puerta pública: autentica analistas con JWT (HS256), proxea hacia los 4 servici
 - [ ] Mover el `UserRepository` a un IdP real (Keycloak / Azure AD) cuando esté en infra.
 - [ ] Rate limiting (p. ej. por `analyst_id`) a nivel del gateway.
 - [ ] Observabilidad: propagar más headers de tracing (W3C `traceparent`) y métricas Prometheus de latencia por ruta.
-- [ ] CI: añadir un job de `api-gateway` al pipeline (ruff + mypy + lint-imports + pytest). Se cubre con `feature/ci-matrix`.
+- [x] CI: añadir un job de `api-gateway` al pipeline (ruff + mypy + lint-imports + pytest). Resuelto por `feature/ci-matrix` (#13): matrix de los 5 servicios con ruff + mypy + lint-imports + pytest, integración incluida.
 - [ ] Rotar el secret JWT y las API keys desde un secrets manager.
 
 ## Bloqueos / dudas

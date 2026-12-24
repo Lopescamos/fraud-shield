@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+asyncpg://analytics_user:dev_analytics@localhost:5432/fraudshield"
     )
-    kafka_bootstrap_servers: str = "localhost:9092"
+    kafka_bootstrap_servers: str = "localhost:29092"
     log_level: str = "INFO"
     consumer_enabled: bool = False
     consumer_group: str = "analytics.ingest"

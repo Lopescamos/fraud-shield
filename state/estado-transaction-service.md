@@ -22,7 +22,7 @@ Servicio operativo para registrar y consultar transacciones por API con idempote
 - [x] US-02 — endpoint `POST /api/v1/transactions/batch` (lote hasta 500). Implementado en `feature/transaction-service-batch`: TransactionBatchCommandServiceImpl itera los items en una sola transacción, items inválidos devuelven `BatchItemOutcome(error)` sin romper el batch, idempotencia por item deriva la key del header `Idempotency-Key` + índice.
 - [x] Encender `OutboxRelay` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`TRANSACTION_OUTBOX_RELAY_ENABLED=true`). Resuelto por `feature/transaction-service-outbox-relay`; falta encender el switch en el compose junto con los consumidores.
 - [x] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`. Resuelto por `feature/infra-services`: `docker compose -f infra/docker-compose.yml up -d --build` aplica las migraciones al arrancar el contenedor.
-- [ ] CI: añadir un job de `transaction-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
+- [x] CI: añadir un job de `transaction-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest). Resuelto por `feature/ci-matrix` (#13): matrix de los 5 servicios con ruff + mypy + lint-imports + pytest, integración incluida.
 
 ## Bloqueos / dudas
 - ninguno

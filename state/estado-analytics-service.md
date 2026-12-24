@@ -25,7 +25,7 @@ Servicio operativo como CQRS read-side para Power BI: proyecta los cuatro evento
 - [x] Encender `ANALYTICS_CONSUMER_ENABLED=true` cuando Kafka esté arriba. Resuelto por `feature/analytics-service-kafka-wiring`; el switch se enciende en el compose en una rama aparte.
 - [x] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`. Resuelto por `feature/infra-services`: `docker compose -f infra/docker-compose.yml up -d --build` aplica las migraciones al arrancar el contenedor.
 - [ ] Conectar Power BI al endpoint real (conector Web/JSON) con la clave de `ANALYTICS_API_KEYS`; validar que los campos planos se mapean bien en el reporte.
-- [ ] CI: añadir un job de `analytics-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
+- [x] CI: añadir un job de `analytics-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest). Resuelto por `feature/ci-matrix` (#13): matrix de los 5 servicios con ruff + mypy + lint-imports + pytest, integración incluida.
 - [ ] Rotación/gestión de API keys: hoy viven en una env var CSV; evaluar si queremos un storage (Secrets Manager / Vault) cuando haya más consumidores aparte de Power BI.
 
 ## Bloqueos / dudas
