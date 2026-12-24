@@ -9,9 +9,9 @@ logger = logging.getLogger(__name__)
 
 class KafkaBrokerPublisher:
     """
-    Pushes a single serialized envelope to Kafka. Only used by the
-    OutboxRelay. Imports aiokafka lazily so the module can be loaded even
-    if Kafka is not yet installed in some environment.
+    Pushes a single serialized envelope to Kafka. Only the OutboxRelay
+    uses it. aiokafka is imported lazily so the module loads even where
+    Kafka is not reachable.
     """
 
     def __init__(self, bootstrap_servers: str) -> None:
@@ -21,8 +21,13 @@ class KafkaBrokerPublisher:
     async def start(self) -> None:
         from aiokafka import AIOKafkaProducer
 
-        self._producer = AIOKafkaProducer(bootstrap_servers=self._bootstrap_servers)
-        await self._producer.start()
+        producer = AIOKafkaProducer(bootstrap_servers=self._bootstrap_servers)
+        try:
+            await producer.start()
+        except Exception:
+            await producer.stop()
+            raise
+        self._producer = producer
 
     async def stop(self) -> None:
         if self._producer is not None:
