@@ -1,0 +1,29 @@
+[tool.poetry]
+name = "fraudshield-e2e"
+version = "0.1.0"
+description = "End-to-end tests of FraudShield against the docker compose stack"
+authors = ["Kevin Lopez <kelvin.lopescamos@gmail.com>"]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.12"
+httpx = "^0.28"
+pytest = "^8.3"
+
+[tool.poetry.group.dev.dependencies]
+ruff = "^0.6"
+
+[build-system]
+requires = ["poetry-core>=2.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
