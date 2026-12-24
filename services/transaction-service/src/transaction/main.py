@@ -22,9 +22,13 @@ from transaction.domain.model.events.transaction_registered_event import (
 )
 from transaction.infrastructure.config.settings import Settings
 from transaction.infrastructure.logging import configure as configure_logging
+from transaction.infrastructure.messaging.outbox.kafka_broker_publisher import (
+    KafkaBrokerPublisher,
+)
 from transaction.infrastructure.messaging.outbox.outbox_message_publisher import (
     OutboxMessagePublisher,
 )
+from transaction.infrastructure.messaging.outbox.outbox_relay import OutboxRelay
 from transaction.infrastructure.persistence.repositories.transaction_repository_impl import (
     TransactionRepositoryImpl,
 )
@@ -74,11 +78,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         repository_builder=repository_builder,
     )
 
+    relay: OutboxRelay | None = None
+    if settings.outbox_relay_enabled:
+        relay = OutboxRelay(
+            session_factory=session_factory,
+            broker=KafkaBrokerPublisher(settings.kafka_bootstrap_servers),
+            interval_ms=settings.outbox_relay_interval_ms,
+        )
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if relay is not None:
+            await relay.start()
         try:
             yield
         finally:
+            if relay is not None:
+                await relay.stop()
             await engine.dispose()
 
     app = FastAPI(
@@ -91,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.transaction_command_service = command_service
     app.state.transaction_batch_command_service = batch_command_service
     app.state.transaction_query_service = query_service
+    app.state.outbox_relay = relay
 
     exception_handlers.register(app)
     app.include_router(health_router)
