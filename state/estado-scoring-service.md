@@ -4,6 +4,7 @@
 Servicio operativo para calcular el puntaje de fraude de una transacción combinando reglas + XGBoost + Isolation Forest + SHAP, con degradación agraciada a solo reglas, persistencia en `scoring.*` y publicación de `TransactionScoredV1` vía Outbox (relay a Kafka y consumer apagados por configuración).
 
 ## Último avance
+- 2026-12-23: Dockerfile reescrito (contexto = raíz del repo, Poetry 2.5.1 con `poetry.lock`, venv dentro de la imagen) y servicio agregado a `infra/docker-compose.yml`; el contenedor corre `alembic upgrade head` con el usuario del servicio y pasa su healthcheck `/health` La imagen pesa ~2.25 GB porque xgboost trae `nvidia-nccl-cu12` en Linux (rama `feature/infra-services`).
 - 2026-12-23: migración V1 corregida para no exigir permiso de base al crear el esquema; `alembic upgrade head` corre con el usuario del servicio sobre el Postgres de `infra/`.
 - 2026-12-18: tests de integración corregidos (conexión por test con `NullPool`); ahora corren contra Postgres en el CI.
 - 2026-11-13: scaffold Poetry + Dockerfile + alembic.ini + `.env.example` + `.importlinter` (incluye xgboost/sklearn/shap como prohibidos para domain/application) + `CLAUDE.md` del servicio.
@@ -26,7 +27,7 @@ Servicio operativo para calcular el puntaje de fraude de una transacción combin
 - [ ] Entrenar modelos reales con datos de producción y registrar la versión activa en `scoring.model_registry`. Los scripts ya existen (`feature/scoring-training-scripts`); falta el dataset real; mientras tanto el servicio arranca en modo degradado o se entrena con el dataset sintético (`scripts/generate_synthetic_dataset.py`).
 - [ ] Encender `OutboxRelay` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`SCORING_OUTBOX_RELAY_ENABLED=true`).
 - [ ] Encender `TransactionReceivedConsumer` cuando Kafka esté arriba (`SCORING_CONSUMER_ENABLED=true`) y dejar de depender del POST `/api/v1/scores` manual.
-- [ ] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`.
+- [x] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`. Resuelto por `feature/infra-services`: `docker compose -f infra/docker-compose.yml up -d --build` aplica las migraciones al arrancar el contenedor.
 - [ ] CI: añadir un job de `scoring-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
 - [x] Scripts `scripts/train_*.py` + `scripts/evaluate_model.py` con PR-AUC y puerta de calidad (RNF-23 / ADR-007). Resueltos por `feature/scoring-training-scripts`: `generate_synthetic_dataset.py` (seed 42), `train_xgboost.py` (TimeSeriesSplit + scale_pos_weight automático), `train_isolation_forest.py` (fit solo sobre negativos, mismo transform `0.5 - decision_function` que el adapter), `evaluate_model.py` (exit 1 si `pr_auc < 0.60` o `recall < 0.75`).
 

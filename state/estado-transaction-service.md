@@ -5,6 +5,7 @@ Servicio operativo para registrar y consultar transacciones por API con idempote
 
 ## Último avance
 - 2026-12-24: `OutboxRelay` + `KafkaBrokerPublisher` en `infrastructure/messaging/outbox/`, arrancados en el `lifespan` cuando `TRANSACTION_OUTBOX_RELAY_ENABLED=true`. Publica en orden de `id`, corta el lote ante un fallo con backoff exponencial (tope 30 s), marca `FAILED` a los 10 intentos y reintenta la conexión si Kafka no está arriba al arrancar. Tests: 3 de integración (Postgres real) + 5 unitarios (reconexión, backoff, lifespan) (rama `feature/transaction-service-outbox-relay`).
+- 2026-12-23: Dockerfile reescrito (contexto = raíz del repo, Poetry 2.5.1 con `poetry.lock`, venv dentro de la imagen) y servicio agregado a `infra/docker-compose.yml`; el contenedor corre `alembic upgrade head` con el usuario del servicio y pasa su healthcheck `/health` (rama `feature/infra-services`).
 - 2026-12-23: migración V1 corregida para no exigir permiso de base al crear el esquema; `alembic upgrade head` corre con el usuario del servicio sobre el Postgres de `infra/`.
 - 2026-12-18: tests de integración corregidos (conexión por test con `NullPool`); ahora corren contra Postgres en el CI.
 - 2026-11-12: scaffold Poetry + Dockerfile + alembic.ini + `.env.example` + `.importlinter` + `CLAUDE.md` del servicio.
@@ -20,7 +21,7 @@ Servicio operativo para registrar y consultar transacciones por API con idempote
 ## Pendiente (orden sugerido)
 - [x] US-02 — endpoint `POST /api/v1/transactions/batch` (lote hasta 500). Implementado en `feature/transaction-service-batch`: TransactionBatchCommandServiceImpl itera los items en una sola transacción, items inválidos devuelven `BatchItemOutcome(error)` sin romper el batch, idempotencia por item deriva la key del header `Idempotency-Key` + índice.
 - [x] Encender `OutboxRelay` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`TRANSACTION_OUTBOX_RELAY_ENABLED=true`). Resuelto por `feature/transaction-service-outbox-relay`; falta encender el switch en el compose junto con los consumidores.
-- [ ] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`.
+- [x] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`. Resuelto por `feature/infra-services`: `docker compose -f infra/docker-compose.yml up -d --build` aplica las migraciones al arrancar el contenedor.
 - [ ] CI: añadir un job de `transaction-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
 
 ## Bloqueos / dudas
