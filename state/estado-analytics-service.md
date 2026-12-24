@@ -4,6 +4,7 @@
 Servicio operativo como CQRS read-side para Power BI: proyecta los cuatro eventos del dominio en dos tablas desnormalizadas (`transactions_view`, `alerts_view`), expone una API REST de solo lectura protegida por API key y calcula métricas diarias/resumen con queries agregadas al vuelo. Consumer de Kafka apagado por configuración.
 
 ## Último avance
+- 2026-12-24: `EventDispatcherConsumer` arrancado en el `lifespan` cuando `ANALYTICS_CONSUMER_ENABLED=true` (`feature/analytics-service-kafka-wiring`), sobre `KafkaConsumerLoop` (reintentos con backoff, DLQ `<topic>.dlq`, commit solo tras proyectar o mandar a la DLQ, `seek` atrás si la DLQ falla, `auto_offset_reset=earliest`). Un `Failure` del servicio de proyección ya no se descarta en silencio. Tests: 8 del loop, 8 del consumidor (ruteo por topic, decisión, fallos) y 2 de lifespan.
 - 2026-12-23: Dockerfile reescrito (contexto = raíz del repo, Poetry 2.5.1 con `poetry.lock`, venv dentro de la imagen) y servicio agregado a `infra/docker-compose.yml`; el contenedor corre `alembic upgrade head` con el usuario del servicio y pasa su healthcheck `/health` (rama `feature/infra-services`).
 - 2026-12-23: migración V1 corregida para no exigir permiso de base al crear el esquema; `alembic upgrade head` corre con el usuario del servicio sobre el Postgres de `infra/`.
 - 2026-12-18: tests de integración corregidos (conexión por test con `NullPool`); ahora corren contra Postgres en el CI.
@@ -21,7 +22,7 @@ Servicio operativo como CQRS read-side para Power BI: proyecta los cuatro evento
 - 2026-11-14: tests de contrato (4) — envelopes de los cuatro eventos consumidos roundtripean y toleran campos nuevos. Tests de integración (6) con testcontainers Postgres (auto-skip si no hay Docker). Test de arquitectura (1) — import-linter: 3 contratos verdes.
 
 ## Pendiente (orden sugerido)
-- [ ] Encender `ANALYTICS_CONSUMER_ENABLED=true` cuando Kafka esté arriba.
+- [x] Encender `ANALYTICS_CONSUMER_ENABLED=true` cuando Kafka esté arriba. Resuelto por `feature/analytics-service-kafka-wiring`; el switch se enciende en el compose en una rama aparte.
 - [x] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`. Resuelto por `feature/infra-services`: `docker compose -f infra/docker-compose.yml up -d --build` aplica las migraciones al arrancar el contenedor.
 - [ ] Conectar Power BI al endpoint real (conector Web/JSON) con la clave de `ANALYTICS_API_KEYS`; validar que los campos planos se mapean bien en el reporte.
 - [ ] CI: añadir un job de `analytics-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
