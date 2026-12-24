@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Resolved from the package, so it works from any working directory.
+_DEFAULT_RULES_PATH = Path(__file__).resolve().parents[1] / "rules" / "rules.yaml"
 
 
 class Settings(BaseSettings):
@@ -16,7 +21,7 @@ class Settings(BaseSettings):
     consumer_enabled: bool = False
     consumer_topic: str = "transactions.received.v1"
     consumer_group: str = "scoring.assess-transaction"
-    rules_path: str = "src/scoring/infrastructure/ml/rules.yaml"
+    rules_path: str = str(_DEFAULT_RULES_PATH)
     xgb_model_path: str = ""
     iforest_model_path: str = ""
     model_version: str = "unknown"

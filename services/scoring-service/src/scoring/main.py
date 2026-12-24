@@ -82,6 +82,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     repository_builder = _build_repository_builder()
 
     rules_path = Path(settings.rules_path)
+    if not rules_path.is_file():
+        # Fail at startup: without the catalog every scoring request fails.
+        raise RuntimeError(f"Rules catalog not found: {rules_path}")
     rule_engine = CatalogRuleEngine(YamlRuleCatalog(rules_path))
 
     xgb_model = XGBoostRiskModel.load_or_degrade(
