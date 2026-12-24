@@ -27,7 +27,7 @@ Servicio operativo para generar alertas automáticas a partir de `TransactionSco
 - [x] Encender `OutboxRelay` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`ALERT_OUTBOX_RELAY_ENABLED=true`). Resuelto por `feature/alert-service-kafka-wiring`; el switch se enciende en el compose en una rama aparte.
 - [x] Encender `TransactionScoredConsumer` cuando Kafka esté arriba (`ALERT_CONSUMER_ENABLED=true`). Resuelto por `feature/alert-service-kafka-wiring`; el switch se enciende en el compose en una rama aparte.
 - [x] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`. Resuelto por `feature/infra-services`: `docker compose -f infra/docker-compose.yml up -d --build` aplica las migraciones al arrancar el contenedor.
-- [ ] CI: añadir un job de `alert-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
+- [x] CI: añadir un job de `alert-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest). Resuelto por `feature/ci-matrix` (#13): matrix de los 5 servicios con ruff + mypy + lint-imports + pytest, integración incluida.
 - [ ] Reasignación de alerta (US futuro): actualmente `assign` solo opera sobre OPEN; evaluar si una alerta IN_REVIEW puede cambiar de analista.
 
 ## Bloqueos / dudas

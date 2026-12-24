@@ -30,7 +30,7 @@ Servicio operativo para calcular el puntaje de fraude de una transacción combin
 - [x] Encender `OutboxRelay` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`SCORING_OUTBOX_RELAY_ENABLED=true`). Resuelto por `feature/scoring-service-kafka-wiring`; el switch se enciende en el compose en una rama aparte.
 - [x] Encender `TransactionReceivedConsumer` cuando Kafka esté arriba (`SCORING_CONSUMER_ENABLED=true`) y dejar de depender del POST `/api/v1/scores` manual. Resuelto por `feature/scoring-service-kafka-wiring`; el switch se enciende en el compose en una rama aparte.
 - [x] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`. Resuelto por `feature/infra-services`: `docker compose -f infra/docker-compose.yml up -d --build` aplica las migraciones al arrancar el contenedor.
-- [ ] CI: añadir un job de `scoring-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
+- [x] CI: añadir un job de `scoring-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest). Resuelto por `feature/ci-matrix` (#13): matrix de los 5 servicios con ruff + mypy + lint-imports + pytest, integración incluida.
 - [x] Scripts `scripts/train_*.py` + `scripts/evaluate_model.py` con PR-AUC y puerta de calidad (RNF-23 / ADR-007). Resueltos por `feature/scoring-training-scripts`: `generate_synthetic_dataset.py` (seed 42), `train_xgboost.py` (TimeSeriesSplit + scale_pos_weight automático), `train_isolation_forest.py` (fit solo sobre negativos, mismo transform `0.5 - decision_function` que el adapter), `evaluate_model.py` (exit 1 si `pr_auc < 0.60` o `recall < 0.75`).
 
 ## Bloqueos / dudas
