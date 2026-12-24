@@ -44,6 +44,8 @@ docker compose -f infra/docker-compose.yml ps
 
 - Cada servicio con base corre `alembic upgrade head` con su propio usuario antes de arrancar `uvicorn`.
 - El gateway espera a que los 4 servicios pasen su healthcheck.
+- El relay del outbox y los consumidores Kafka vienen encendidos: una transacción registrada viaja sola a scoring, alert y analytics. Un mensaje que falla tras los reintentos queda en `<topic>.dlq`. Para apagarlos, pon el switch en `false` en `infra/.env` (ver `.env.example`).
+- Las pruebas end-to-end de ese recorrido viven en `e2e/`.
 - `scoring-service` arranca degradado (solo reglas) mientras no haya modelos entrenados.
 - Para entrar por el gateway con JWT define `GATEWAY_USERS` en `infra/.env` (entre comillas simples; ver `.env.example`).
 - Si el puerto 5432 del host ya está ocupado (p. ej. un PostgreSQL instalado en Windows), cambia `POSTGRES_HOST_PORT`. Los servicios no se ven afectados porque usan `database:5432` dentro de la red docker.
