@@ -166,7 +166,6 @@ services:
       SCORING_LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SCORING_OUTBOX_RELAY_ENABLED: ${SCORING_OUTBOX_RELAY_ENABLED:-false}
       SCORING_CONSUMER_ENABLED: ${SCORING_CONSUMER_ENABLED:-false}
-      SCORING_RULES_PATH: src/scoring/infrastructure/ml/rules.yaml
       # Sin modelos entrenados el servicio arranca degradado (solo reglas).
       SCORING_XGB_MODEL_PATH: ""
       SCORING_IFOREST_MODEL_PATH: ""
