@@ -4,6 +4,7 @@
 Servicio operativo para registrar y consultar transacciones por API con idempotencia por header y publicación de `TransactionReceivedV1` vía Outbox (relay a Kafka apagado).
 
 ## Último avance
+- 2026-12-23: Dockerfile reescrito (contexto = raíz del repo, Poetry 2.5.1 con `poetry.lock`, venv dentro de la imagen) y servicio agregado a `infra/docker-compose.yml`; el contenedor corre `alembic upgrade head` con el usuario del servicio y pasa su healthcheck `/health` (rama `feature/infra-services`).
 - 2026-12-23: migración V1 corregida para no exigir permiso de base al crear el esquema; `alembic upgrade head` corre con el usuario del servicio sobre el Postgres de `infra/`.
 - 2026-12-18: tests de integración corregidos (conexión por test con `NullPool`); ahora corren contra Postgres en el CI.
 - 2026-11-12: scaffold Poetry + Dockerfile + alembic.ini + `.env.example` + `.importlinter` + `CLAUDE.md` del servicio.
@@ -19,7 +20,7 @@ Servicio operativo para registrar y consultar transacciones por API con idempote
 ## Pendiente (orden sugerido)
 - [x] US-02 — endpoint `POST /api/v1/transactions/batch` (lote hasta 500). Implementado en `feature/transaction-service-batch`: TransactionBatchCommandServiceImpl itera los items en una sola transacción, items inválidos devuelven `BatchItemOutcome(error)` sin romper el batch, idempotencia por item deriva la key del header `Idempotency-Key` + índice.
 - [ ] Encender `OutboxRelayJob` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`TRANSACTION_OUTBOX_RELAY_ENABLED=true`).
-- [ ] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`.
+- [x] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`. Resuelto por `feature/infra-services`: `docker compose -f infra/docker-compose.yml up -d --build` aplica las migraciones al arrancar el contenedor.
 - [ ] CI: añadir un job de `transaction-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
 
 ## Bloqueos / dudas

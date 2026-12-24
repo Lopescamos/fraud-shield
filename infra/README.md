@@ -1,6 +1,6 @@
 # infra/
 
-Infraestructura local de FraudShield. Levanta la base de datos (y, más adelante, el broker y n8n) con un solo comando.
+Infraestructura local de FraudShield. Levanta la base de datos, el broker Kafka y los 5 servicios con un solo comando (n8n queda para más adelante).
 
 ## Primera vez
 
@@ -25,6 +25,30 @@ Infraestructura local de FraudShield. Levanta la base de datos (y, más adelante
 
    Deberías ver los esquemas `tx`, `scoring`, `alerts` y `analytics`.
 
+## Levantar todo (infra + servicios)
+
+El compose también construye y levanta los 5 servicios. El build usa la raíz del repo como contexto porque `shared-contracts` es una dependencia `path`:
+
+```powershell
+docker compose -f infra/docker-compose.yml up -d --build
+docker compose -f infra/docker-compose.yml ps
+```
+
+| Servicio | Contenedor | Puerto host | Docs |
+| --- | --- | --- | --- |
+| api-gateway | `fraudshield-api-gateway` | 8000 | http://localhost:8000/docs |
+| transaction-service | `fraudshield-transaction-service` | 8001 | http://localhost:8001/docs |
+| scoring-service | `fraudshield-scoring-service` | 8002 | http://localhost:8002/docs |
+| alert-service | `fraudshield-alert-service` | 8003 | http://localhost:8003/docs |
+| analytics-service | `fraudshield-analytics-service` | 8004 | http://localhost:8004/docs |
+
+- Cada servicio con base corre `alembic upgrade head` con su propio usuario antes de arrancar `uvicorn`.
+- El gateway espera a que los 4 servicios pasen su healthcheck.
+- `scoring-service` arranca degradado (solo reglas) mientras no haya modelos entrenados.
+- Para entrar por el gateway con JWT define `GATEWAY_USERS` en `infra/.env` (entre comillas simples; ver `.env.example`).
+- Si el puerto 5432 del host ya está ocupado (p. ej. un PostgreSQL instalado en Windows), cambia `POSTGRES_HOST_PORT`. Los servicios no se ven afectados porque usan `database:5432` dentro de la red docker.
+- Para correr solo la infra y los servicios con `uvicorn` local: `docker compose -f infra/docker-compose.yml up -d database broker topics-init`.
+
 ## Apagar y limpiar
 
 ```powershell
@@ -39,7 +63,7 @@ docker compose -f infra/docker-compose.yml down -v
 
 | Carpeta / archivo | Qué guarda |
 | --- | --- |
-| `docker-compose.yml` | Stack local (database, broker, notifier) |
+| `docker-compose.yml` | Stack local (database, broker, topics-init y los 5 servicios; notifier comentado) |
 | `.env.example` | Variables de entorno de ejemplo (se versiona) |
 | `.env` | Tus variables reales (ignorado por git) |
 | `database/postgres/init.sql` | Esquemas y usuarios por servicio |
@@ -65,7 +89,7 @@ docker exec -it fraudshield-broker /opt/kafka/bin/kafka-topics.sh --bootstrap-se
 
 ### Cómo apuntar los servicios
 
-- **Desde la red docker** (cuando los servicios corran en el mismo compose): `broker:9092`.
+- **Desde la red docker** (los servicios del compose ya vienen así): `broker:9092`.
 - **Desde tu host** (cuando corras `uvicorn` local): `localhost:29092` (puerto `KAFKA_HOST_PORT`).
 
 Ejemplo de encendido:

@@ -1,0 +1,23 @@
+# Build context for the service images is the repo root.
+# Keep it small and never send local secrets or virtualenvs.
+.git
+.github
+.claude
+docs
+infra
+powerbi
+state
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.import_linter_cache
+**/.env
+**/.env.*
+!**/.env.example
+services/*/tests
+services/*/data
+services/*/scripts
+shared-contracts/tests
