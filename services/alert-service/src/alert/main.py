@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, cast
 
 from fastapi import FastAPI
 
+from alert.application.commandservices.alert_application_service import (
+    AlertApplicationService,
+)
 from alert.application.internal.commandservices.alert_application_service_impl import (
     AlertApplicationServiceImpl,
 )
@@ -21,9 +24,19 @@ from alert.domain.model.events.alert_raised_event import AlertRaisedEvent
 from alert.domain.model.events.alert_resolved_event import AlertResolvedEvent
 from alert.infrastructure.config.settings import Settings
 from alert.infrastructure.logging import configure as configure_logging
+from alert.infrastructure.messaging.consumers.kafka_dead_letter_publisher import (
+    KafkaDeadLetterPublisher,
+)
+from alert.infrastructure.messaging.consumers.transaction_scored_consumer import (
+    TransactionScoredConsumer,
+)
+from alert.infrastructure.messaging.outbox.kafka_broker_publisher import (
+    KafkaBrokerPublisher,
+)
 from alert.infrastructure.messaging.outbox.outbox_message_publisher import (
     OutboxMessagePublisher,
 )
+from alert.infrastructure.messaging.outbox.outbox_relay import OutboxRelay
 from alert.infrastructure.persistence.repositories.alert_repository_impl import (
     AlertRepositoryImpl,
 )
@@ -67,11 +80,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         repository_builder=repository_builder,
     )
 
+    relay: OutboxRelay | None = None
+    if settings.outbox_relay_enabled:
+        relay = OutboxRelay(
+            session_factory=session_factory,
+            broker=KafkaBrokerPublisher(settings.kafka_bootstrap_servers),
+            interval_ms=settings.outbox_relay_interval_ms,
+        )
+
+    consumer: TransactionScoredConsumer | None = None
+    if settings.consumer_enabled:
+        consumer = TransactionScoredConsumer(
+            bootstrap_servers=settings.kafka_bootstrap_servers,
+            group_id=settings.consumer_group,
+            session_factory=session_factory,
+            # @transactional hides the service's signatures from mypy.
+            service=cast(AlertApplicationService, command_service),
+            dead_letters=KafkaDeadLetterPublisher(settings.kafka_bootstrap_servers),
+            topic=settings.consumer_topic,
+        )
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if relay is not None:
+            await relay.start()
+        if consumer is not None:
+            await consumer.start()
         try:
             yield
         finally:
+            if consumer is not None:
+                await consumer.stop()
+            if relay is not None:
+                await relay.stop()
             await engine.dispose()
 
     app = FastAPI(
@@ -83,6 +124,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = session_factory
     app.state.alert_application_service = command_service
     app.state.alert_query_service = query_service
+    app.state.outbox_relay = relay
+    app.state.transaction_scored_consumer = consumer
 
     exception_handlers.register(app)
     app.include_router(health_router)

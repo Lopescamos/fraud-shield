@@ -4,6 +4,7 @@
 Servicio operativo para generar alertas automáticas a partir de `TransactionScoredV1`, gestionar su ciclo de vida (OPEN → IN_REVIEW → RESOLVED/DISMISSED) desde una API REST para analistas, con persistencia en `alerts.*` y publicación de `AlertRaisedV1` + `AlertResolvedV1` vía Outbox (relay a Kafka y consumer apagados por configuración).
 
 ## Último avance
+- 2026-12-24: Kafka conectado en el `lifespan` (`feature/alert-service-kafka-wiring`): `OutboxRelay` (orden por `id`, corta el lote ante un fallo, backoff exponencial, reintenta la conexión) y `TransactionScoredConsumer` sobre `KafkaConsumerLoop` (reintentos con backoff, DLQ `<topic>.dlq`, commit solo tras procesar o mandar a la DLQ, `seek` atrás si la DLQ falla, `auto_offset_reset=earliest`). Un `Failure` de `raise_from_score` ya no se marca como procesado. Tests: 4 de integración del consumidor, 3 del relay, 8 del loop, 3 de ciclo de vida y 2 de lifespan.
 - 2026-12-23: Dockerfile reescrito (contexto = raíz del repo, Poetry 2.5.1 con `poetry.lock`, venv dentro de la imagen) y servicio agregado a `infra/docker-compose.yml`; el contenedor corre `alembic upgrade head` con el usuario del servicio y pasa su healthcheck `/health` (rama `feature/infra-services`).
 - 2026-12-23: migración V1 corregida para no exigir permiso de base al crear el esquema; `alembic upgrade head` corre con el usuario del servicio sobre el Postgres de `infra/`.
 - 2026-12-18: tests de integración corregidos (conexión por test con `NullPool`); ahora corren contra Postgres en el CI.
@@ -23,8 +24,8 @@ Servicio operativo para generar alertas automáticas a partir de `TransactionSco
 
 ## Pendiente (orden sugerido)
 - [x] Autenticación real de analistas (`analyst_id` sale del token JWT). Resuelto por `feature/api-gateway`: el gateway valida el JWT, extrae `analyst_id` del claim y lo INYECTA en el body del `PATCH /api/v1/alerts/{id}/assign` (lo que mande el cliente se descarta). El servicio alert-service sigue recibiendo `analyst_id` como UUID crudo — la fuente de verdad es ahora el claim del token, no el body del cliente.
-- [ ] Encender `OutboxRelay` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`ALERT_OUTBOX_RELAY_ENABLED=true`).
-- [ ] Encender `TransactionScoredConsumer` cuando Kafka esté arriba (`ALERT_CONSUMER_ENABLED=true`).
+- [x] Encender `OutboxRelay` + `KafkaBrokerPublisher` cuando Kafka esté arriba (`ALERT_OUTBOX_RELAY_ENABLED=true`). Resuelto por `feature/alert-service-kafka-wiring`; el switch se enciende en el compose en una rama aparte.
+- [x] Encender `TransactionScoredConsumer` cuando Kafka esté arriba (`ALERT_CONSUMER_ENABLED=true`). Resuelto por `feature/alert-service-kafka-wiring`; el switch se enciende en el compose en una rama aparte.
 - [x] Levantar Postgres con `docker compose -f infra/docker-compose.yml up -d` para correr los tests de integración y `poetry run alembic upgrade head`. Resuelto por `feature/infra-services`: `docker compose -f infra/docker-compose.yml up -d --build` aplica las migraciones al arrancar el contenedor.
 - [ ] CI: añadir un job de `alert-service` al pipeline del monorepo (ruff + mypy + lint-imports + pytest).
 - [ ] Reasignación de alerta (US futuro): actualmente `assign` solo opera sobre OPEN; evaluar si una alerta IN_REVIEW puede cambiar de analista.
