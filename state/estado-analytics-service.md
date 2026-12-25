@@ -4,6 +4,7 @@
 Servicio operativo como CQRS read-side para Power BI: proyecta los cuatro eventos del dominio en dos tablas desnormalizadas (`transactions_view`, `alerts_view`), expone una API REST de solo lectura protegida por API key y calcula métricas diarias/resumen con queries agregadas al vuelo. Consumer de Kafka apagado por configuración.
 
 ## Último avance
+- 2026-12-25: métricas del consumidor en `/metrics` (US-27, rama `feature/consumer-metrics`): `kafka_consumer_messages_total` por resultado (`processed`, `retried`, `dead_lettered`), `kafka_consumer_processing_seconds` (histograma) y `kafka_consumer_lag` por partición (`highwater - offset - 1`).
 - 2026-12-25: trazabilidad de punta a punta (US-26, rama `feature/trace-propagation`): `kernel/tracing.py` (ContextVar) + `TraceIdMiddleware` (usa `X-Trace-Id` o genera uno, lo agrega a los headers del request y lo devuelve en la respuesta); los logs JSON lo toman del contexto; el consumidor procesa cada mensaje con el `trace_id` de su sobre.
 - 2026-12-25: `/ready` responde 503 si la base o Kafka no responden (US-25): revisa `SELECT 1` y el `is_connected` del consumidor cuando están encendidos, y devuelve `checks` con el estado de cada dependencia (rama `feature/readiness-kafka-check`).
 - 2026-12-25: `GET /metrics` con Prometheus (`prometheus-fastapi-instrumentator`, registro propio por app; excluye `/health`, `/ready` y `/metrics`; fuera del OpenAPI) en `interfaces/rest/metrics.py` (rama `feature/prometheus-metrics`). `/metrics` queda fuera de la API key, como los probes.
