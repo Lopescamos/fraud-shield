@@ -7,6 +7,10 @@ from prometheus_client.platform_collector import PlatformCollector
 from prometheus_client.process_collector import ProcessCollector
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from scoring.infrastructure.messaging.consumers.consumer_metrics import (
+    ConsumerMetricsCollector,
+)
+
 # Probes would drown the real traffic in the latency histograms.
 _EXCLUDED = ["/health", "/ready", "/metrics"]
 
@@ -22,6 +26,7 @@ def register(app: FastAPI) -> None:
     ProcessCollector(registry=registry)
     PlatformCollector(registry=registry)
     GCCollector(registry=registry)
+    registry.register(ConsumerMetricsCollector())
     Instrumentator(registry=registry, excluded_handlers=_EXCLUDED).instrument(app).expose(
         app, include_in_schema=False
     )

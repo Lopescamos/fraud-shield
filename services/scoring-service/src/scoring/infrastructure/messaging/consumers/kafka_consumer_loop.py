@@ -4,9 +4,15 @@ import asyncio
 import contextlib
 import json
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
+from scoring.infrastructure.messaging.consumers.consumer_metrics import (
+    LAG,
+    MESSAGES,
+    PROCESSING_SECONDS,
+)
 from scoring.kernel.tracing import bind_trace_id, new_trace_id, reset_trace_id
 
 logger = logging.getLogger(__name__)
@@ -185,6 +191,7 @@ class KafkaConsumerLoop:
         try:
             await self.process_with_retry(msg.topic, msg.key, msg.value)
             await self._consumer.commit()
+            self._record_lag(msg)
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -197,21 +204,34 @@ class KafkaConsumerLoop:
             self._consumer.seek(TopicPartition(msg.topic, msg.partition), msg.offset)
             await self._sleep(self._retry.max_delay_s)
 
+    def _record_lag(self, msg: Any) -> None:
+        highwater = getattr(self._consumer, "highwater", None)
+        if highwater is None:
+            return
+        from aiokafka import TopicPartition
+
+        end = highwater(TopicPartition(msg.topic, msg.partition))
+        if end is not None:
+            LAG.labels(self._group_id, msg.topic, str(msg.partition)).set(
+                max(end - msg.offset - 1, 0)
+            )
+
     async def process_with_retry(self, topic: str, key: bytes | None, value: bytes | None) -> None:
         token = bind_trace_id(_trace_id_of(value))
+        started = time.perf_counter()
         try:
             await self._process_with_retry(topic, key, value)
         finally:
+            PROCESSING_SECONDS.labels(self._group_id, topic).observe(time.perf_counter() - started)
             reset_trace_id(token)
 
-    async def _process_with_retry(
-        self, topic: str, key: bytes | None, value: bytes | None
-    ) -> None:
+    async def _process_with_retry(self, topic: str, key: bytes | None, value: bytes | None) -> None:
         attempt = 0
         while True:
             attempt += 1
             try:
                 await self.process(topic, value)
+                MESSAGES.labels(self._group_id, topic, "processed").inc()
                 return
             except asyncio.CancelledError:
                 raise
@@ -222,6 +242,7 @@ class KafkaConsumerLoop:
                 error = exc
                 if attempt >= self._retry.max_attempts:
                     break
+                MESSAGES.labels(self._group_id, topic, "retried").inc()
                 logger.warning(
                     "kafka-message-retry",
                     extra={"topic": topic, "attempt": attempt},
@@ -240,6 +261,7 @@ class KafkaConsumerLoop:
                 ("x-error", f"{type(error).__name__}: {error}"[:500].encode("utf-8")),
             ],
         )
+        MESSAGES.labels(self._group_id, topic, "dead_lettered").inc()
         logger.error(
             "kafka-message-dead-lettered",
             extra={

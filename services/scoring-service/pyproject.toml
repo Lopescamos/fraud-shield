@@ -25,6 +25,7 @@ joblib = "^1.4"
 pandas = "^2.2"
 shared-contracts = { path = "../../shared-contracts", develop = true }
 prometheus-fastapi-instrumentator = "^7.0"
+prometheus-client = "^0.27"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.3"

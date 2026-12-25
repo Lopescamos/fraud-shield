@@ -35,3 +35,15 @@ async def test_metrics_are_not_part_of_the_public_api_schema() -> None:
         schema = (await client.get("/openapi.json")).json()
 
     assert "/metrics" not in schema["paths"]
+
+
+async def test_metrics_include_the_kafka_consumer_metrics() -> None:
+    async with AsyncClient(transport=ASGITransport(app=_app()), base_url="http://t") as client:
+        response = await client.get("/metrics")
+
+    for name in (
+        "kafka_consumer_messages",
+        "kafka_consumer_processing_seconds",
+        "kafka_consumer_lag",
+    ):
+        assert f"# TYPE {name}" in response.text

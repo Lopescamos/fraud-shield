@@ -17,6 +17,7 @@ alembic = "^1.14"
 aiokafka = "^0.12"
 shared-contracts = { path = "../../shared-contracts", develop = true }
 prometheus-fastapi-instrumentator = "^7.0"
+prometheus-client = "^0.27"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.3"
