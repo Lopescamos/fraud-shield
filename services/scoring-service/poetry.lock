@@ -3337,4 +3337,4 @@ scikit-learn = ["scikit-learn"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12"
-content-hash = "bd9d40ee38901a132f40072d157c1a228f841643f34a5d6092d6297731f19444"
+content-hash = "aada19eb9192326790a6f5c7462fef0ac0940914adc927daf253452b9f32aa7b"

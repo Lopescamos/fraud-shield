@@ -2738,4 +2738,4 @@ dev = ["pytest", "setuptools"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12"
-content-hash = "8975b147bb43e52105fd48486f750ae5ddd4696daf220ff9108dbb280205c2dc"
+content-hash = "f944e4db889a3ded5e288d19c4e2f9eb764e1e1eb5557d9fc3007bf3fc30a551"
