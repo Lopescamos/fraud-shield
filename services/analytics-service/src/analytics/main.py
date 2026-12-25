@@ -86,6 +86,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.event_dispatcher_consumer = consumer
 
     api_key.register(app, settings.api_key_set())
+    app.state.messaging_components = [c for c in (consumer,) if c is not None]
+
     exception_handlers.register(app)
     app.include_router(health_router)
     app.include_router(analytics_router)

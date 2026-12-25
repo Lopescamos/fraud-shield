@@ -55,6 +55,10 @@ class OutboxRelay:
         self._stop_event = asyncio.Event()
         self._connected = False
 
+    @property
+    def is_connected(self) -> bool:
+        return self._connected
+
     async def start(self) -> None:
         self._stop_event.clear()
         self._task = asyncio.create_task(self._run())
