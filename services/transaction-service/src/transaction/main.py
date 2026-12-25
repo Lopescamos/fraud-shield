@@ -36,7 +36,7 @@ from transaction.infrastructure.persistence.session import (
     build_engine,
     build_session_factory,
 )
-from transaction.interfaces.rest import exception_handlers, metrics
+from transaction.interfaces.rest import exception_handlers, metrics, trace_middleware
 from transaction.interfaces.rest.health_controller import router as health_router
 from transaction.interfaces.rest.transactions_controller import (
     router as transactions_router,
@@ -115,6 +115,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(transactions_router)
     metrics.register(app)
+    trace_middleware.register(app)
 
     return app
 

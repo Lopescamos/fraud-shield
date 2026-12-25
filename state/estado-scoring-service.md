@@ -4,6 +4,7 @@
 Servicio operativo para calcular el puntaje de fraude de una transacción combinando reglas + XGBoost + Isolation Forest + SHAP, con degradación agraciada a solo reglas, persistencia en `scoring.*` y publicación de `TransactionScoredV1` vía Outbox (relay a Kafka y consumer apagados por configuración).
 
 ## Último avance
+- 2026-12-25: trazabilidad de punta a punta (US-26, rama `feature/trace-propagation`): `kernel/tracing.py` (ContextVar) + `TraceIdMiddleware` (usa `X-Trace-Id` o genera uno, lo agrega a los headers del request y lo devuelve en la respuesta); los logs JSON lo toman del contexto; el consumidor procesa cada mensaje con el `trace_id` de su sobre y el outbox lo copia en `TransactionScoredV1`.
 - 2026-12-25: `/ready` responde 503 si la base o Kafka no responden (US-25): revisa `SELECT 1` y el `is_connected` del relay y del consumidor cuando están encendidos, y devuelve `checks` con el estado de cada dependencia (rama `feature/readiness-kafka-check`).
 - 2026-12-25: `GET /metrics` con Prometheus (`prometheus-fastapi-instrumentator`, registro propio por app; excluye `/health`, `/ready` y `/metrics`; fuera del OpenAPI) en `interfaces/rest/metrics.py` (rama `feature/prometheus-metrics`).
 - 2026-12-24: corregida la ruta del catálogo de reglas (`bugfix/scoring-service-rules-path`): apuntaba a `infrastructure/ml/rules.yaml` y el archivo está en `infrastructure/rules/rules.yaml`, así que todo `POST /api/v1/scores` respondía 500. El default se resuelve desde el paquete y la app no arranca si falta el archivo.

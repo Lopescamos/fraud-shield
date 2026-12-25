@@ -214,3 +214,24 @@ def test_only_unexpected_failures_are_retried() -> None:
         error = failure_to_exception(code, "nope")
         assert isinstance(error, MessageRejected)
         assert isinstance(error, ValueError)
+
+
+async def test_each_message_is_handled_under_its_envelope_trace_id() -> None:
+    from analytics.kernel.tracing import current_trace_id
+
+    seen: list[str | None] = []
+
+    class TraceLoop(ScriptedLoop):
+        async def process(self, topic: str, value: bytes | None) -> None:
+            seen.append(current_trace_id())
+
+    good = _msg(b'{"trace_id": "trace-kafka-1"}', offset=1)
+    bad = _msg(b"not json", offset=2)
+    consumer, dlq = FakeConsumer([good, bad]), FakeDeadLetters()
+    loop = TraceLoop(consumer, dlq, {})
+
+    await _run_until(loop, lambda: consumer.commits == 2)
+
+    assert seen[0] == "trace-kafka-1"
+    assert seen[1] is not None and len(seen[1]) == 36
+    assert current_trace_id() is None

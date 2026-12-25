@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
+
+from analytics.kernel.tracing import bind_trace_id, new_trace_id, reset_trace_id
 
 logger = logging.getLogger(__name__)
 
@@ -195,6 +198,15 @@ class KafkaConsumerLoop:
             await self._sleep(self._retry.max_delay_s)
 
     async def process_with_retry(self, topic: str, key: bytes | None, value: bytes | None) -> None:
+        token = bind_trace_id(_trace_id_of(value))
+        try:
+            await self._process_with_retry(topic, key, value)
+        finally:
+            reset_trace_id(token)
+
+    async def _process_with_retry(
+        self, topic: str, key: bytes | None, value: bytes | None
+    ) -> None:
         attempt = 0
         while True:
             attempt += 1
@@ -236,3 +248,12 @@ class KafkaConsumerLoop:
                 "error": type(error).__name__,
             },
         )
+
+
+def _trace_id_of(value: bytes | None) -> str:
+    """The envelope's ``trace_id``, or a new one if the message has none."""
+    try:
+        trace_id = json.loads(value or b"").get("trace_id")
+    except (ValueError, AttributeError):
+        trace_id = None
+    return trace_id if isinstance(trace_id, str) and trace_id else new_trace_id()
