@@ -4,6 +4,7 @@
 Puerta pública: autentica analistas con JWT (HS256), proxea hacia los 4 servicios internos vía httpx.AsyncClient, inyecta `analyst_id` en el assign de alertas y traduce JWT → API key interna hacia analytics.
 
 ## Último avance
+- 2026-12-25: `GET /metrics` con Prometheus (`prometheus-fastapi-instrumentator`, registro propio por app; excluye `/health`, `/ready` y `/metrics`; fuera del OpenAPI) en `interfaces/rest/metrics.py` (rama `feature/prometheus-metrics`).
 - 2026-12-23: Dockerfile reescrito (contexto = raíz del repo, Poetry 2.5.1 con `poetry.lock`) y gateway agregado a `infra/docker-compose.yml`: espera a que los 4 servicios estén healthy y les habla por la red docker; `GATEWAY_USERS` se define en `infra/.env` (rama `feature/infra-services`).
 - 2026-11-19: scaffold Poetry + Dockerfile + `.env.example` + `.importlinter` + `CLAUDE.md`.
 - 2026-11-19: kernel reducido (`Result`/`ApplicationError`), domain (`AuthenticatedUser`), `AuthService` con puertos `UserRepository`/`PasswordHasher`/`TokenIssuer`, adaptadores `BcryptPasswordHasher` + `PyJwtIssuer` + `EnvUserRepository`.
@@ -15,7 +16,7 @@ Puerta pública: autentica analistas con JWT (HS256), proxea hacia los 4 servici
 ## Pendiente (orden sugerido)
 - [ ] Mover el `UserRepository` a un IdP real (Keycloak / Azure AD) cuando esté en infra.
 - [ ] Rate limiting (p. ej. por `analyst_id`) a nivel del gateway.
-- [ ] Observabilidad: propagar más headers de tracing (W3C `traceparent`) y métricas Prometheus de latencia por ruta.
+- [ ] Observabilidad: propagar más headers de tracing (W3C `traceparent`). Las métricas Prometheus de latencia por ruta ya están (`feature/prometheus-metrics`).
 - [x] CI: añadir un job de `api-gateway` al pipeline (ruff + mypy + lint-imports + pytest). Resuelto por `feature/ci-matrix` (#13): matrix de los 5 servicios con ruff + mypy + lint-imports + pytest, integración incluida.
 - [ ] Rotar el secret JWT y las API keys desde un secrets manager.
 
