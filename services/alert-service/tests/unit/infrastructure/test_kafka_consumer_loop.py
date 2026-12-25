@@ -54,6 +54,11 @@ class FakeConsumer:
         assert self._last is not None
         self._queue.insert(0, self._last)
 
+    end_offset: int | None = None
+
+    def highwater(self, tp) -> int | None:
+        return self.end_offset
+
 
 class FakeDeadLetters:
     def __init__(self, fail_times: int = 0) -> None:
@@ -235,3 +240,31 @@ async def test_each_message_is_handled_under_its_envelope_trace_id() -> None:
     assert seen[0] == "trace-kafka-1"
     assert seen[1] is not None and len(seen[1]) == 36
     assert current_trace_id() is None
+
+
+def _sample(name: str, labels: dict[str, str]) -> float:
+    from alert.infrastructure.messaging.consumers.consumer_metrics import CONSUMER_REGISTRY
+
+    return CONSUMER_REGISTRY.get_sample_value(name, labels) or 0.0
+
+
+async def test_records_outcomes_processing_time_and_lag() -> None:
+    labels = {"group": "test.group", "topic": "test.topic.v1"}
+    outcomes = ("processed", "retried", "dead_lettered")
+    before = {
+        o: _sample("kafka_consumer_messages_total", {**labels, "outcome": o}) for o in outcomes
+    }
+    timed_before = _sample("kafka_consumer_processing_seconds_count", labels)
+    consumer = FakeConsumer([_msg(b"ok", offset=7), _msg(b"bad", offset=8)])
+    consumer.end_offset = 12
+    loop = ScriptedLoop(consumer, FakeDeadLetters(), {b"bad": [RuntimeError("boom")] * 3})
+
+    await _run_until(loop, lambda: consumer.commits == 2)
+
+    delta = {
+        o: _sample("kafka_consumer_messages_total", {**labels, "outcome": o}) - before[o]
+        for o in outcomes
+    }
+    assert delta == {"processed": 1, "retried": 2, "dead_lettered": 1}
+    assert _sample("kafka_consumer_processing_seconds_count", labels) - timed_before == 2
+    assert _sample("kafka_consumer_lag", {**labels, "partition": "0"}) == 3
