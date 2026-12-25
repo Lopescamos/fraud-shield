@@ -31,7 +31,7 @@ from analytics.infrastructure.persistence.session import (
     build_engine,
     build_session_factory,
 )
-from analytics.interfaces.rest import exception_handlers
+from analytics.interfaces.rest import exception_handlers, metrics
 from analytics.interfaces.rest.analytics_controller import router as analytics_router
 from analytics.interfaces.rest.health_controller import router as health_router
 from analytics.interfaces.rest.security import api_key
@@ -89,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     exception_handlers.register(app)
     app.include_router(health_router)
     app.include_router(analytics_router)
+    metrics.register(app)
 
     return app
 
