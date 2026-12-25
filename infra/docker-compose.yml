@@ -42,8 +42,8 @@ services:
   # Advertised listeners:
   #   - "broker:9092" para los otros servicios en la red docker.
   #   - "localhost:29092" para procesos del host (uvicorn local).
-  # Los servicios siguen arrancando con sus switches en false; cuando
-  # el usuario quiera consumir/publicar, los enciende con env vars.
+  # Los servicios del compose usan "broker:9092" con sus switches de
+  # relay/consumer encendidos.
   # ────────────────────────────────────────────────────────────
   broker:
     image: apache/kafka:3.7.0
@@ -120,8 +120,9 @@ services:
   # Build context = raíz del repo (shared-contracts es dependencia path).
   # Los servicios con base aplican sus migraciones Alembic al arrancar,
   # cada uno con su propio usuario y esquema.
-  # Los switches de relay/consumer quedan en false por defecto: todavía
-  # no están cableados en el lifespan (ver state/pendientes.md).
+  # Relay del outbox y consumidores Kafka encendidos por defecto: una
+  # transacción recorre sola transaction -> scoring -> alert/analytics.
+  # Se apagan poniendo el switch en false en infra/.env.
   # ────────────────────────────────────────────────────────────
   transaction-service:
     build:
@@ -139,7 +140,7 @@ services:
       TRANSACTION_DATABASE_URL: postgresql+asyncpg://tx_user:${TX_USER_PASSWORD:-dev_tx}@database:5432/${POSTGRES_DB:-fraudshield}
       TRANSACTION_KAFKA_BOOTSTRAP_SERVERS: broker:9092
       TRANSACTION_LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      TRANSACTION_OUTBOX_RELAY_ENABLED: ${TRANSACTION_OUTBOX_RELAY_ENABLED:-false}
+      TRANSACTION_OUTBOX_RELAY_ENABLED: ${TRANSACTION_OUTBOX_RELAY_ENABLED:-true}
     ports:
       - "${TRANSACTION_HOST_PORT:-8001}:8001"
     healthcheck:
@@ -164,8 +165,8 @@ services:
       SCORING_DATABASE_URL: postgresql+asyncpg://scoring_user:${SCORING_USER_PASSWORD:-dev_scoring}@database:5432/${POSTGRES_DB:-fraudshield}
       SCORING_KAFKA_BOOTSTRAP_SERVERS: broker:9092
       SCORING_LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      SCORING_OUTBOX_RELAY_ENABLED: ${SCORING_OUTBOX_RELAY_ENABLED:-false}
-      SCORING_CONSUMER_ENABLED: ${SCORING_CONSUMER_ENABLED:-false}
+      SCORING_OUTBOX_RELAY_ENABLED: ${SCORING_OUTBOX_RELAY_ENABLED:-true}
+      SCORING_CONSUMER_ENABLED: ${SCORING_CONSUMER_ENABLED:-true}
       # Sin modelos entrenados el servicio arranca degradado (solo reglas).
       SCORING_XGB_MODEL_PATH: ""
       SCORING_IFOREST_MODEL_PATH: ""
@@ -193,8 +194,8 @@ services:
       ALERT_DATABASE_URL: postgresql+asyncpg://alerts_user:${ALERTS_USER_PASSWORD:-dev_alerts}@database:5432/${POSTGRES_DB:-fraudshield}
       ALERT_KAFKA_BOOTSTRAP_SERVERS: broker:9092
       ALERT_LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      ALERT_OUTBOX_RELAY_ENABLED: ${ALERT_OUTBOX_RELAY_ENABLED:-false}
-      ALERT_CONSUMER_ENABLED: ${ALERT_CONSUMER_ENABLED:-false}
+      ALERT_OUTBOX_RELAY_ENABLED: ${ALERT_OUTBOX_RELAY_ENABLED:-true}
+      ALERT_CONSUMER_ENABLED: ${ALERT_CONSUMER_ENABLED:-true}
     ports:
       - "${ALERT_HOST_PORT:-8003}:8003"
     healthcheck:
@@ -219,7 +220,7 @@ services:
       ANALYTICS_DATABASE_URL: postgresql+asyncpg://analytics_user:${ANALYTICS_USER_PASSWORD:-dev_analytics}@database:5432/${POSTGRES_DB:-fraudshield}
       ANALYTICS_KAFKA_BOOTSTRAP_SERVERS: broker:9092
       ANALYTICS_LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      ANALYTICS_CONSUMER_ENABLED: ${ANALYTICS_CONSUMER_ENABLED:-false}
+      ANALYTICS_CONSUMER_ENABLED: ${ANALYTICS_CONSUMER_ENABLED:-true}
       ANALYTICS_API_KEYS: ${ANALYTICS_API_KEY:-dev-powerbi-key-change-me}
     ports:
       - "${ANALYTICS_HOST_PORT:-8004}:8004"
