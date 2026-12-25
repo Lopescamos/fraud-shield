@@ -105,6 +105,10 @@ class KafkaConsumerLoop:
         self._task: asyncio.Task[None] | None = None
         self._stop_event = asyncio.Event()
 
+    @property
+    def is_connected(self) -> bool:
+        return self._consumer is not None
+
     async def process(self, topic: str, value: bytes | None) -> None:
         raise NotImplementedError
 

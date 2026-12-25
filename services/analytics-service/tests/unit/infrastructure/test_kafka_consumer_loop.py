@@ -193,9 +193,19 @@ async def test_stop_disconnects_the_consumer() -> None:
     consumer, dlq = FakeConsumer([]), FakeDeadLetters()
     loop = ScriptedLoop(consumer, dlq, {})
 
-    await _run_until(loop, lambda: consumer.start_calls == 1)
+    await _run_until(loop, lambda: loop.is_connected)
 
     assert consumer.stop_calls == 1
+    assert loop.is_connected is False
+
+
+async def test_is_not_connected_while_kafka_is_down() -> None:
+    consumer, dlq = FakeConsumer([], fail_start=10_000), FakeDeadLetters()
+    loop = ScriptedLoop(consumer, dlq, {})
+
+    await _run_until(loop, lambda: consumer.start_calls >= 2)
+
+    assert loop.is_connected is False
 
 
 def test_only_unexpected_failures_are_retried() -> None:

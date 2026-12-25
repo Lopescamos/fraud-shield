@@ -109,6 +109,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.transaction_query_service = query_service
     app.state.outbox_relay = relay
 
+    app.state.messaging_components = [c for c in (relay,) if c is not None]
+
     exception_handlers.register(app)
     app.include_router(health_router)
     app.include_router(transactions_router)

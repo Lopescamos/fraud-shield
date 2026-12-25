@@ -49,10 +49,12 @@ async def test_relay_keeps_retrying_until_broker_is_reachable() -> None:
 
     await relay.start()
     await _wait_until(lambda: relay.drains > 0)
+    assert relay.is_connected is True
     await relay.stop()
 
     assert broker.start_calls == 3
     assert broker.stopped is True
+    assert relay.is_connected is False
 
 
 async def test_stop_without_connection_does_not_touch_broker() -> None:
@@ -65,6 +67,7 @@ async def test_stop_without_connection_does_not_touch_broker() -> None:
 
     assert relay.drains == 0
     assert broker.stopped is False
+    assert relay.is_connected is False
 
 
 def test_backoff_grows_and_is_capped() -> None:
