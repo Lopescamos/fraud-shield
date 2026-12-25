@@ -52,7 +52,7 @@ from scoring.infrastructure.persistence.session import (
 )
 from scoring.infrastructure.rules.catalog_rule_engine import CatalogRuleEngine
 from scoring.infrastructure.rules.yaml_rule_catalog import YamlRuleCatalog
-from scoring.interfaces.rest import exception_handlers, metrics
+from scoring.interfaces.rest import exception_handlers, metrics, trace_middleware
 from scoring.interfaces.rest.health_controller import router as health_router
 from scoring.interfaces.rest.scores_controller import router as scores_router
 from scoring.kernel.domain.event_dispatcher import EventDispatcher
@@ -177,6 +177,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(scores_router)
     metrics.register(app)
+    trace_middleware.register(app)
 
     return app
 

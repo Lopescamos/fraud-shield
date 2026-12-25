@@ -44,7 +44,7 @@ from alert.infrastructure.persistence.session import (
     build_engine,
     build_session_factory,
 )
-from alert.interfaces.rest import exception_handlers, metrics
+from alert.interfaces.rest import exception_handlers, metrics, trace_middleware
 from alert.interfaces.rest.alerts_controller import router as alerts_router
 from alert.interfaces.rest.health_controller import router as health_router
 from alert.kernel.domain.event_dispatcher import EventDispatcher
@@ -131,6 +131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(alerts_router)
     metrics.register(app)
+    trace_middleware.register(app)
 
     return app
 

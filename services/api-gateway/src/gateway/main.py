@@ -7,10 +7,11 @@ from fastapi import FastAPI
 from gateway.application.auth_service import AuthService
 from gateway.infrastructure.config.settings import Settings
 from gateway.infrastructure.http.proxy_client import ProxyClient
+from gateway.infrastructure.logging import configure as configure_logging
 from gateway.infrastructure.security.bcrypt_hasher import BcryptPasswordHasher
 from gateway.infrastructure.security.env_user_repository import EnvUserRepository
 from gateway.infrastructure.security.jwt_issuer import PyJwtIssuer
-from gateway.interfaces.rest import exception_handlers, metrics
+from gateway.interfaces.rest import exception_handlers, metrics, trace_middleware
 from gateway.interfaces.rest.auth_controller import router as auth_router
 from gateway.interfaces.rest.health_controller import router as health_router
 from gateway.interfaces.rest.proxy_router import router as proxy_router
@@ -20,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
-    logging.basicConfig(level=settings.log_level)
+    configure_logging(settings.log_level)
 
     issuer = PyJwtIssuer(
         secret=settings.jwt_secret,
@@ -49,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(proxy_router)
     metrics.register(app)
+    trace_middleware.register(app)
 
     return app
 

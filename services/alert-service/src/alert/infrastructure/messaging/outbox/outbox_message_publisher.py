@@ -13,10 +13,13 @@ from alert.application.internal.outboundservices.messaging.message_publisher imp
 from alert.infrastructure.messaging.outbox.outbox_persistence_entity import (
     OutboxPersistenceEntity,
 )
+from alert.kernel.tracing import current_trace_id, new_trace_id
 
 
 def _default_trace_id() -> str:
-    return "00000000-0000-0000-0000-000000000000"
+    """The trace of the request or message being handled, so the event
+    can be followed across services (US-26)."""
+    return current_trace_id() or new_trace_id()
 
 
 class OutboxMessagePublisher(MessagePublisher):
