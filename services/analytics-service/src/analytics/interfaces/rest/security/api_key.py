@@ -7,7 +7,14 @@ from fastapi.responses import JSONResponse
 
 HEADER_NAME = "X-API-Key"
 # Endpoints that must stay reachable without a key.
-_PUBLIC_PREFIXES: tuple[str, ...] = ("/health", "/ready", "/docs", "/openapi.json", "/redoc")
+_PUBLIC_PREFIXES: tuple[str, ...] = (
+    "/health",
+    "/ready",
+    "/metrics",
+    "/docs",
+    "/openapi.json",
+    "/redoc",
+)
 
 
 def register(app: FastAPI, allowed_keys: set[str]) -> None:

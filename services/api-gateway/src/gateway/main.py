@@ -10,7 +10,7 @@ from gateway.infrastructure.http.proxy_client import ProxyClient
 from gateway.infrastructure.security.bcrypt_hasher import BcryptPasswordHasher
 from gateway.infrastructure.security.env_user_repository import EnvUserRepository
 from gateway.infrastructure.security.jwt_issuer import PyJwtIssuer
-from gateway.interfaces.rest import exception_handlers
+from gateway.interfaces.rest import exception_handlers, metrics
 from gateway.interfaces.rest.auth_controller import router as auth_router
 from gateway.interfaces.rest.health_controller import router as health_router
 from gateway.interfaces.rest.proxy_router import router as proxy_router
@@ -48,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(proxy_router)
+    metrics.register(app)
 
     return app
 
