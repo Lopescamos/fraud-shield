@@ -16,6 +16,7 @@ asyncpg = "^0.30"
 alembic = "^1.14"
 aiokafka = "^0.12"
 shared-contracts = { path = "../../shared-contracts", develop = true }
+prometheus-fastapi-instrumentator = "^7.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.3"
