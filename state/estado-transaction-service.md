@@ -4,6 +4,7 @@
 Servicio operativo para registrar y consultar transacciones por API con idempotencia por header y publicación de `TransactionReceivedV1` vía Outbox (relay a Kafka apagado).
 
 ## Último avance
+- 2026-12-25: `/ready` responde 503 si la base o Kafka no responden (US-25): revisa `SELECT 1` y el `is_connected` del relay cuando están encendidos, y devuelve `checks` con el estado de cada dependencia (rama `feature/readiness-kafka-check`).
 - 2026-12-25: `GET /metrics` con Prometheus (`prometheus-fastapi-instrumentator`, registro propio por app; excluye `/health`, `/ready` y `/metrics`; fuera del OpenAPI) en `interfaces/rest/metrics.py` (rama `feature/prometheus-metrics`).
 - 2026-12-24: `OutboxRelay` + `KafkaBrokerPublisher` en `infrastructure/messaging/outbox/`, arrancados en el `lifespan` cuando `TRANSACTION_OUTBOX_RELAY_ENABLED=true`. Publica en orden de `id`, corta el lote ante un fallo con backoff exponencial (tope 30 s), marca `FAILED` a los 10 intentos y reintenta la conexión si Kafka no está arriba al arrancar. Tests: 3 de integración (Postgres real) + 5 unitarios (reconexión, backoff, lifespan) (rama `feature/transaction-service-outbox-relay`).
 - 2026-12-23: Dockerfile reescrito (contexto = raíz del repo, Poetry 2.5.1 con `poetry.lock`, venv dentro de la imagen) y servicio agregado a `infra/docker-compose.yml`; el contenedor corre `alembic upgrade head` con el usuario del servicio y pasa su healthcheck `/health` (rama `feature/infra-services`).
